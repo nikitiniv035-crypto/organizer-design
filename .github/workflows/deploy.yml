@@ -1,4 +1,4 @@
-name: Build and deploy current Organizer visual preview
+name: Deploy design site
 on:
   push:
     branches: [main]
@@ -17,76 +17,14 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout design repository
+      - name: Checkout
         uses: actions/checkout@v4
-      - name: Checkout isolated app visual branch
-        run: |
-          git clone --depth 1 --branch visual-theme-prototype https://github.com/nikitiniv035-crypto/organizer-android.git app-source
-      - name: Assemble exact v1.7.5 app and Warm Home theme
-        run: |
-          set -euo pipefail
-          mkdir -p site
-          unzip -q app-source/organizer_android_project_v1_2_2_stage1_fix.zip -d unpacked
-          APP_ASSETS=unpacked/organizer_android_project/app/src/main/assets
-          cp "$APP_ASSETS/index.html" site/index.html
-          cp app-source/visual-theme.css app-source/warm-home-details.css app-source/warm-focus-drag.js site/
-          cp app-source/stage17/notifications-stage17.js site/
-          cp app-source/stage18/organizer-stage18.js app-source/stage18/organizer-stage18-lifecycle.js site/
-          cp app-source/stage19/organizer-stage19-reminders.js site/
-          cp app-source/stage20/organizer-stage20-compact-cards.js site/
-          cp app-source/stage22/organizer-stage22-form-autosave.js site/
-          cp app-source/stage23/organizer-stage23-safe-area-navigation.js site/
-          cp app-source/stage24/organizer-stage24-project-drawer.js site/
-          cp app-source/stage25/organizer-stage25-global-search.js site/
-          cp app-source/stage26/organizer-stage26-reliability.js site/
-          cp app-source/stage27/organizer-stage27-data-safety.js site/
-          cp app-source/stage28/organizer-stage28-backup-instructions.js site/
-          cp app-source/stage29/organizer-stage29-settings-cleanup.js site/
-          cp app-source/stage30/organizer-stage30-mobile-ux.js site/
-          cp app-source/stage31/organizer-stage31-checklist-editor.js site/
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('site/index.html')
-          s=p.read_text(encoding='utf-8')
-          scripts=[
-            'notifications-stage17.js','organizer-stage18.js','organizer-stage18-lifecycle.js',
-            'organizer-stage19-reminders.js','organizer-stage20-compact-cards.js',
-            'organizer-stage22-form-autosave.js','organizer-stage23-safe-area-navigation.js',
-            'organizer-stage24-project-drawer.js','organizer-stage25-global-search.js',
-            'organizer-stage26-reliability.js','organizer-stage27-data-safety.js',
-            'organizer-stage28-backup-instructions.js','organizer-stage29-settings-cleanup.js',
-            'organizer-stage30-mobile-ux.js','organizer-stage31-checklist-editor.js','warm-focus-drag.js'
-          ]
-          for name in scripts:
-            tag=f'<script src="{name}"></script>'
-            if tag not in s:s=s.replace('</body>',tag+'</body>')
-          head='''<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-          <meta name="theme-color" content="#f4efe7">
-          <link rel="stylesheet" href="visual-theme.css">
-          <link rel="stylesheet" href="warm-home-details.css">
-          <style>
-          #previewThemePicker{position:fixed;z-index:99999;right:12px;top:10px;display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #e4dccf;border-radius:14px;background:rgba(255,253,249,.94);box-shadow:0 4px 16px rgba(65,57,43,.12);backdrop-filter:blur(12px);font:12px system-ui;color:#51594d}
-          #previewThemePicker label{font-weight:700}
-          #previewThemePicker select{min-height:32px;padding:5px 25px 5px 8px;border:1px solid #ded8cc;border-radius:9px;background:#fffefa;color:#485344;font:12px system-ui}
-          @media(max-width:520px){#previewThemePicker{top:7px;right:7px;padding:5px 7px;font-size:10px}#previewThemePicker label{display:none}#previewThemePicker select{min-height:30px;font-size:11px}}
-          </style>'''
-          if '</head>' not in s:raise SystemExit('HTML head closing tag not found')
-          s=s.replace('</head>',head+'</head>',1)
-          s=s.replace('<html','<html data-organizer-theme="warm"',1)
-          picker='''<div id="previewThemePicker"><label for="previewTheme">Оформление</label><select id="previewTheme" aria-label="Выбрать оформление"><option value="warm">Warm Home</option><option value="soft">Soft</option><option value="modern">Modern</option></select></div>
-          <script>
-          (()=>{const root=document.documentElement,select=document.getElementById('previewTheme');let saved='warm';try{saved=localStorage.getItem('organizer-preview-theme')||'warm'}catch(e){}if(!['warm','soft','modern'].includes(saved))saved='warm';root.dataset.organizerTheme=saved;select.value=saved;select.addEventListener('change',()=>{root.dataset.organizerTheme=select.value;try{localStorage.setItem('organizer-preview-theme',select.value)}catch(e){}})})();
-          </script>'''
-          s=s.replace('</body>',picker+'</body>')
-          p.write_text(s,encoding='utf-8')
-          print(f'Preview assembled: {p.stat().st_size} bytes')
-          PY
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload Pages artifact
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: .
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
