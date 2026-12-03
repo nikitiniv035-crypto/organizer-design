@@ -13,3 +13,6 @@
 
 ## Публикация
 GitHub Actions workflow `.github/workflows/deploy.yml` публикует содержимое репозитория в GitHub Pages при push в `main`.
+
+
+Последнее обновление: автоматическая настройка публикации GitHub Pages.
